@@ -1,0 +1,330 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'abdu22llahi33@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidMembershipFields(data, schoolId) {
+      return data.schoolId is string && data.schoolId == schoolId &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() <= 200 &&
+             (data.memberUids.size() == 0 || data.memberUids[0] is string);
+    }
+
+    function isOwnerOrMember(data, schoolId) {
+      return data.schoolId == schoolId &&
+             (data.ownerUid == request.auth.uid || request.auth.uid in data.memberUids);
+    }
+
+    function isValidSchoolConfig(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.motto is string && data.motto.size() <= 200 &&
+             data.address is string && data.address.size() <= 200 &&
+             data.phone is string && data.phone.size() <= 60 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 40 &&
+             data.adminUid is string && data.adminUid.size() <= 128 &&
+             data.adminPasscode is string && data.adminPasscode.size() >= 1 && data.adminPasscode.size() <= 64 &&
+             data.teacherPasscode is string && data.teacherPasscode.size() >= 1 && data.teacherPasscode.size() <= 64 &&
+             data.gradingScale is map;
+    }
+
+    function isValidTeacher(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 60 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.assignedClasses is list && data.assignedClasses.size() <= 50 &&
+             data.status is string && data.status.size() <= 30 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 150000));
+    }
+
+    function isValidClassRoom(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.classTeacherId is string && data.classTeacherId.size() <= 128 &&
+             data.classTeacherName is string && data.classTeacherName.size() <= 120 &&
+             data.subjects is list && data.subjects.size() <= 50 &&
+             data.academicYear is string && data.academicYear.size() <= 40 &&
+             data.accessCode is string && data.accessCode.size() >= 1 && data.accessCode.size() <= 32 &&
+             data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 5000;
+    }
+
+    function isValidStudent(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.fatherName is string && data.fatherName.size() <= 120 &&
+             data.motherName is string && data.motherName.size() <= 120 &&
+             data.parentPhone is string && data.parentPhone.size() <= 60 &&
+             data.gender is string && data.gender.size() <= 30 &&
+             data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 128 &&
+             data.className is string && data.className.size() <= 100 &&
+             data.admissionDate is string && data.admissionDate.size() <= 40 &&
+             data.linkingCode is string && data.linkingCode.size() >= 1 && data.linkingCode.size() <= 32 &&
+             data.parentUids is list && data.parentUids.size() <= 20 &&
+             data.status is string && data.status.size() <= 30 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 150000));
+    }
+
+    function isValidParentProfile(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 60 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.linkedStudentIds is list && data.linkedStudentIds.size() <= 30;
+    }
+
+    function isValidDailyAttendance(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 128 &&
+             data.className is string && data.className.size() <= 100 &&
+             data.date is string && data.date.size() >= 1 && data.date.size() <= 40 &&
+             data.records is list && data.records.size() <= 500 &&
+             data.presentCount is int && data.absentCount is int &&
+             data.lateCount is int && data.excusedCount is int;
+    }
+
+    function isValidExamFolder(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.examType is string && data.examType in ['MONTHLY', 'MIDTERM', 'FINAL'] &&
+             data.academicYear is string && data.academicYear.size() <= 40 &&
+             data.description is string && data.description.size() <= 500;
+    }
+
+    function isValidExamination(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.folderId is string && data.folderId.size() >= 1 && data.folderId.size() <= 128 &&
+             data.folderName is string && data.folderName.size() <= 120 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.examType is string && data.examType in ['MONTHLY', 'MIDTERM', 'FINAL'] &&
+             data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 128 &&
+             data.className is string && data.className.size() <= 100 &&
+             data.academicYear is string && data.academicYear.size() <= 40 &&
+             data.subjects is list && data.subjects.size() <= 30 &&
+             data.status is string && data.status in ['DRAFT', 'OPEN', 'SUBMITTED', 'PUBLISHED', 'LOCKED'];
+    }
+
+    function isValidExamResult(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 128 &&
+             data.examName is string && data.examName.size() <= 120 &&
+             data.folderId is string && data.folderId.size() <= 128 &&
+             data.classId is string && data.classId.size() <= 128 &&
+             data.className is string && data.className.size() <= 100 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() <= 120 &&
+             data.subjectMarks is map &&
+             data.totalObtained is number && data.totalMax is number &&
+             data.percentage is number && data.average is number &&
+             data.grade is string && data.grade.size() <= 10 &&
+             data.position is int && data.position >= 0 &&
+             data.teacherRemarks is string && data.teacherRemarks.size() <= 1000 &&
+             data.isPublished is bool;
+    }
+
+    function isValidFee(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.feeName is string && data.feeName.size() >= 1 && data.feeName.size() <= 120 &&
+             data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 128 &&
+             data.className is string && data.className.size() <= 100 &&
+             data.amount is number && data.amount >= 0 &&
+             data.dueDate is string && data.dueDate.size() <= 40 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.academicYear is string && data.academicYear.size() <= 40 &&
+             data.isPublished is bool;
+    }
+
+    function isValidFeePayment(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.feeId is string && data.feeId.size() >= 1 && data.feeId.size() <= 128 &&
+             data.feeName is string && data.feeName.size() <= 120 &&
+             data.classId is string && data.classId.size() <= 128 &&
+             data.className is string && data.className.size() <= 100 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() <= 120 &&
+             data.amount is number && data.amountPaid is number && data.balance is number &&
+             data.status is string && data.status in ['UNPAID', 'PARTIALLY_PAID', 'PAID'] &&
+             data.isPublished is bool &&
+             data.paymentDate is string && data.paymentDate.size() <= 40 &&
+             data.receiptNo is string && data.receiptNo.size() <= 64;
+    }
+
+    function isValidRemark(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() <= 120 &&
+             data.classId is string && data.classId.size() <= 128 &&
+             data.teacherName is string && data.teacherName.size() <= 120 &&
+             data.category is string && data.category in ['GOOD_PERFORMANCE', 'EXCELLENT_BEHAVIOR', 'NEEDS_IMPROVEMENT'] &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+             data.date is string && data.date.size() <= 40;
+    }
+
+    function isValidNotification(data, schoolId) {
+      return isValidMembershipFields(data, schoolId) &&
+             data.targetRole is string && data.targetRole.size() <= 30 &&
+             data.targetStudentId is string && data.targetStudentId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+             data.receiptNo is string && data.receiptNo.size() <= 64 &&
+             data.date is string && data.date.size() <= 40 &&
+             data.isRead is bool;
+    }
+
+    // Platform tenant status & subscription (read-only for clients)
+    match /platform_schools/{schoolId} {
+      allow get: if isSignedIn() && isValidId(schoolId);
+      allow list, write: if false;
+
+      match /subscriptions/{subId} {
+        allow get: if isSignedIn() && isValidId(schoolId) && isValidId(subId);
+        allow list, write: if false;
+      }
+    }
+
+    // Tenant config
+    match /schools/{schoolId}/config/{configId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && configId == 'main';
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(schoolId) && configId == 'main' &&
+                       incoming().ownerUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidSchoolConfig(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && configId == 'main' &&
+                       (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidSchoolConfig(incoming(), schoolId);
+      allow delete: if false;
+    }
+
+    // Tenant scoped collections
+    match /schools/{schoolId}/teachers/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidTeacher(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidTeacher(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/classes/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidClassRoom(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidClassRoom(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/students/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidStudent(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidStudent(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/parents/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidParentProfile(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidParentProfile(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/attendance/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidDailyAttendance(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidDailyAttendance(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/exam_folders/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidExamFolder(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidExamFolder(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/examinations/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidExamination(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidExamination(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/exam_results/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidExamResult(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidExamResult(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/fees/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidFee(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidFee(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/fee_payments/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidFeePayment(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidFeePayment(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/remarks/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidRemark(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidRemark(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+
+    match /schools/{schoolId}/notifications/{docId} {
+      allow get: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin());
+      allow list: if isSignedIn() && isOwnerOrMember(resource.data, schoolId);
+      allow create: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && incoming().ownerUid == request.auth.uid && request.auth.uid in incoming().memberUids && isValidTimestamp(incoming().createdAt) && isValidTimestamp(incoming().updatedAt) && isValidNotification(incoming(), schoolId);
+      allow update: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (isOwnerOrMember(existing(), schoolId) || isBootstrapAdmin()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && isValidTimestamp(incoming().updatedAt) && isValidNotification(incoming(), schoolId);
+      allow delete: if isSignedIn() && isValidId(schoolId) && isValidId(docId) && (existing().ownerUid == request.auth.uid || isBootstrapAdmin());
+    }
+  }
+}

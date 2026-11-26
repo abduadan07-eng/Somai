@@ -1,0 +1,6 @@
+{
+  "name": "Iftin School",
+  "description": "Offline-first and cloud-synced school management system for Iftin Academy with Admin, Teacher, Parent, and Student portals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

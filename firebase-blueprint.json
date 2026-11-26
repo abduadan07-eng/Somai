@@ -1,0 +1,366 @@
+{
+  "entities": {
+    "PlatformSchool": {
+      "title": "PlatformSchool",
+      "description": "Platform-level school tenant status",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] }
+      },
+      "required": ["status"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Tenant subscription metadata",
+      "type": "object",
+      "properties": {
+        "plan": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "EXPIRED"] },
+        "expirationDate": { "type": "string", "format": "date-time" },
+        "maxStudents": { "type": "number" }
+      },
+      "required": ["plan", "status"]
+    },
+    "SchoolConfig": {
+      "title": "SchoolConfig",
+      "description": "Tenant school configuration and passcodes",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "name": { "type": "string" },
+        "motto": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "adminPasscode": { "type": "string" },
+        "teacherPasscode": { "type": "string" },
+        "gradingScale": { "type": "object" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["schoolId", "name", "academicYear", "ownerUid", "memberUids", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Registered teacher record",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "assignedClasses": { "type": "array" },
+        "status": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "fullName", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ClassRoom": {
+      "title": "ClassRoom",
+      "description": "School class room with access code",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "name": { "type": "string" },
+        "classTeacherId": { "type": "string" },
+        "classTeacherName": { "type": "string" },
+        "subjects": { "type": "array" },
+        "academicYear": { "type": "string" },
+        "accessCode": { "type": "string" },
+        "studentCount": { "type": "number" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "name", "accessCode", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student with sequential ID and linking code",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "parentPhone": { "type": "string" },
+        "gender": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "admissionDate": { "type": "string" },
+        "linkingCode": { "type": "string" },
+        "parentUids": { "type": "array" },
+        "status": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "fullName", "classId", "linkingCode", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ParentProfile": {
+      "title": "ParentProfile",
+      "description": "Parent profile linked to children",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "linkedStudentIds": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "fullName", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "DailyAttendance": {
+      "title": "DailyAttendance",
+      "description": "Class daily attendance register",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "date": { "type": "string" },
+        "records": { "type": "array" },
+        "presentCount": { "type": "number" },
+        "absentCount": { "type": "number" },
+        "lateCount": { "type": "number" },
+        "excusedCount": { "type": "number" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "classId", "date", "records", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ExamFolder": {
+      "title": "ExamFolder",
+      "description": "Exam season folder",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "name": { "type": "string" },
+        "examType": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "description": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "name", "examType", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Examination": {
+      "title": "Examination",
+      "description": "Class examination under an exam folder",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "folderId": { "type": "string" },
+        "folderName": { "type": "string" },
+        "name": { "type": "string" },
+        "examType": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "subjects": { "type": "array" },
+        "status": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "folderId", "name", "classId", "status", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ExamResult": {
+      "title": "ExamResult",
+      "description": "Student exam marks, grade, and competition rank",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "examId": { "type": "string" },
+        "examName": { "type": "string" },
+        "folderId": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "subjectMarks": { "type": "object" },
+        "totalObtained": { "type": "number" },
+        "totalMax": { "type": "number" },
+        "percentage": { "type": "number" },
+        "average": { "type": "number" },
+        "grade": { "type": "string" },
+        "position": { "type": "number" },
+        "teacherRemarks": { "type": "string" },
+        "isPublished": { "type": "boolean" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "examId", "studentId", "grade", "position", "isPublished", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Fee": {
+      "title": "Fee",
+      "description": "Class fee folder",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "feeName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "description": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "isPublished": { "type": "boolean" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "feeName", "classId", "amount", "isPublished", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "FeePayment": {
+      "title": "FeePayment",
+      "description": "Student fee payment and receipt",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "feeId": { "type": "string" },
+        "feeName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "amount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balance": { "type": "number" },
+        "status": { "type": "string" },
+        "isPublished": { "type": "boolean" },
+        "paymentDate": { "type": "string" },
+        "receiptNo": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "feeId", "studentId", "status", "isPublished", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "StudentRemark": {
+      "title": "StudentRemark",
+      "description": "Teacher remark about a student",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "classId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "category": { "type": "string" },
+        "message": { "type": "string" },
+        "date": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "studentId", "category", "message", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "SchoolNotification": {
+      "title": "SchoolNotification",
+      "description": "Notification sent to parents",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "targetStudentId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "receiptNo": { "type": "string" },
+        "date": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "targetRole", "title", "message", "isRead", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/platform_schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/PlatformSchool" },
+      "description": "Platform tenant status"
+    },
+    "/platform_schools/{schoolId}/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Platform tenant subscription"
+    },
+    "/schools/{schoolId}/config/{configId}": {
+      "schema": { "$ref": "#/entities/SchoolConfig" },
+      "description": "School configuration document"
+    },
+    "/schools/{schoolId}/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Teachers collection"
+    },
+    "/schools/{schoolId}/classes/{classId}": {
+      "schema": { "$ref": "#/entities/ClassRoom" },
+      "description": "Classes collection"
+    },
+    "/schools/{schoolId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Students collection"
+    },
+    "/schools/{schoolId}/parents/{parentId}": {
+      "schema": { "$ref": "#/entities/ParentProfile" },
+      "description": "Parents collection"
+    },
+    "/schools/{schoolId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/DailyAttendance" },
+      "description": "Daily attendance collection"
+    },
+    "/schools/{schoolId}/exam_folders/{folderId}": {
+      "schema": { "$ref": "#/entities/ExamFolder" },
+      "description": "Exam folders collection"
+    },
+    "/schools/{schoolId}/examinations/{examId}": {
+      "schema": { "$ref": "#/entities/Examination" },
+      "description": "Examinations collection"
+    },
+    "/schools/{schoolId}/exam_results/{resultId}": {
+      "schema": { "$ref": "#/entities/ExamResult" },
+      "description": "Exam results collection"
+    },
+    "/schools/{schoolId}/fees/{feeId}": {
+      "schema": { "$ref": "#/entities/Fee" },
+      "description": "Fees collection"
+    },
+    "/schools/{schoolId}/fee_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/FeePayment" },
+      "description": "Fee payments collection"
+    },
+    "/schools/{schoolId}/remarks/{remarkId}": {
+      "schema": { "$ref": "#/entities/StudentRemark" },
+      "description": "Student remarks collection"
+    },
+    "/schools/{schoolId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/SchoolNotification" },
+      "description": "Notifications collection"
+    }
+  }
+}
